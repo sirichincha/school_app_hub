@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#064e3b" />
+  <title>School App Hub | ศูนย์รวมแอปพลิเคชัน 4 กลุ่มงาน</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Prompt & Sarabun -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Font Awesome 6 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Prompt', 'sans-serif'],
+            sans: ['Sarabun', 'Prompt', 'sans-serif']
+          },
+          colors: {
+            school: {
+              green: '#064e3b',
+              greenMid: '#065f46',
+              greenLight: '#047857',
+              gold: '#facc15',
+              goldDark: '#eab308'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Sarabun', 'Prompt', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    h1, h2, h3, h4, button, select, .font-display {
+      font-family: 'Prompt', sans-serif;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeUp 0.28s ease-out forwards;
+    }
+  </style>
+</head>
+
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col selection:bg-yellow-200 selection:text-emerald-950">
+
+  <!-- ==================== API CONFIG WARNING (แสดงเมื่อยังไม่ได้ใส่ลิงก์ GAS Web App URL) ==================== -->
+  <div id="apiConfigBanner" class="hidden bg-amber-100 border-b-2 border-amber-400 px-4 py-3 text-sm text-amber-950">
+    <div class="max-w-6xl mx-auto flex items-start sm:items-center gap-3">
+      <i class="fa-solid fa-plug-circle-exclamation text-amber-700 mt-0.5 sm:mt-0 text-base"></i>
+      <p>
+        <strong class="font-display">ยังไม่ได้ตั้งค่าการเชื่อมต่อ Google Apps Script API:</strong>
+        กรุณาเปิดไฟล์ <code>index.html</code> แล้วนำลิงก์ Web App URL ที่ได้จากการ Deploy <code>Code.gs</code> มาวางที่ตัวแปร <code>GAS_API_URL</code>
+      </p>
+    </div>
+  </div>
+
+  <!-- ==================== TOP HEADER (ธีมสีประจำโรงเรียน: เขียวเข้ม & ขอบเหลืองทอง) ==================== -->
+  <header class="sticky top-0 z-30 bg-emerald-950/95 backdrop-blur-md border-b-4 border-yellow-400 shadow-lg">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-3">
+      <!-- School Logo & Title -->
+      <div id="brandHomeBtn" role="button" tabindex="0" class="flex items-center gap-3 min-w-0 cursor-pointer group">
+        <div id="headerLogoWrap" class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-yellow-300 to-amber-500 text-emerald-950 flex items-center justify-center shadow-md ring-2 ring-yellow-300/60 overflow-hidden shrink-0 group-hover:scale-105 transition-transform">
+          <i class="fa-solid fa-school text-xl"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 id="headerSchoolName" class="font-display font-bold text-base sm:text-xl text-white truncate leading-tight">
+            ศูนย์รวมแอปพลิเคชันโรงเรียน
+          </h1>
+          <p id="headerSchoolSubtitle" class="text-xs sm:text-sm text-emerald-200 truncate">
+            ระบบบริการสารสนเทศ 4 กลุ่มงาน
+          </p>
+        </div>
+      </div>
+
+      <!-- Header Actions -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="refreshDataBtn" type="button" title="รีเฟรชข้อมูล"
+          class="w-10 h-10 rounded-xl border border-emerald-700 bg-emerald-900/80 text-emerald-100 hover:bg-emerald-800 hover:text-yellow-300 flex items-center justify-center transition-colors">
+          <i class="fa-solid fa-rotate-right"></i>
+        </button>
+
+        <button id="openAdminBtn" type="button"
+          class="inline-flex items-center gap-2 px-3.5 sm:px-4 h-10 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-emerald-950 text-sm font-display font-semibold shadow-sm transition-colors">
+          <i class="fa-solid fa-shield-halved"></i>
+          <span class="hidden sm:inline" id="openAdminBtnText">ผู้ดูแลระบบ</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT CONTAINER ==================== -->
+  <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-24 md:pb-12">
+
+    <!-- ==================== VIEW 1: PUBLIC APP HUB ==================== -->
+    <section id="publicView" class="space-y-6">
+
+      <!-- Announcement Banner -->
+      <div id="announcementBox" class="hidden rounded-2xl bg-gradient-to-r from-emerald-900 via-emerald-800 to-teal-800 text-white p-4 shadow-md border-l-4 border-yellow-400 animate-fade-up">
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-yellow-400/20 text-yellow-300 flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-bullhorn"></i>
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="text-xs font-display uppercase tracking-wider text-yellow-300">ประกาศจากโรงเรียน</p>
+            <p id="announcementText" class="text-sm sm:text-base font-medium leading-relaxed mt-0.5 break-words text-emerald-50"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Search, Sort & 4 Workgroups Filter Bar -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-emerald-900/10 space-y-4">
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <div class="relative flex-1">
+            <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-emerald-700/60"></i>
+            <input id="publicSearchInput" type="search" placeholder="ค้นหาแอปพลิเคชัน เช่น ระบบเกรด, การเงิน, ลาราชการ..."
+              class="w-full pl-11 pr-10 py-3 rounded-xl bg-emerald-50/40 border border-emerald-900/15 focus:bg-white focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10 outline-none text-sm sm:text-base transition-all" />
+            <button id="clearSearchBtn" type="button" class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg text-slate-400 hover:bg-slate-200 hover:text-slate-700 flex items-center justify-center">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+
+          <!-- Sort Selector (เรียงตามลำดับแนะนำ / ยอดนิยมสูงสุด) -->
+          <div class="flex items-center gap-2 shrink-0">
+            <select id="publicSortSelect" aria-label="เรียงลำดับแอปพลิเคชัน"
+              class="w-full sm:w-auto px-3.5 py-3 rounded-xl bg-emerald-50/60 border border-emerald-900/15 focus:bg-white focus:border-emerald-700 outline-none text-sm font-display text-emerald-950 font-medium">
+              <option value="default">เรียงตามลำดับแนะนำ</option>
+              <option value="popular">ยอดนิยมสูงสุด (คลิกมากสุด)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 4 Workgroups Filter Pills -->
+        <div id="departmentFilterBar" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+      </div>
+
+      <!-- Loading Skeleton -->
+      <div id="publicLoading" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
+        <div class="bg-white rounded-3xl p-5 border border-slate-200/70 animate-pulse space-y-3">
+          <div class="w-16 h-16 rounded-2xl bg-emerald-100 mx-auto"></div>
+          <div class="h-4 bg-slate-200 rounded w-3/4 mx-auto"></div>
+          <div class="h-3 bg-slate-100 rounded w-1/2 mx-auto"></div>
+        </div>
+        <div class="bg-white rounded-3xl p-5 border border-slate-200/70 animate-pulse space-y-3">
+          <div class="w-16 h-16 rounded-2xl bg-emerald-100 mx-auto"></div>
+          <div class="h-4 bg-slate-200 rounded w-3/4 mx-auto"></div>
+          <div class="h-3 bg-slate-100 rounded w-1/2 mx-auto"></div>
+        </div>
+        <div class="bg-white rounded-3xl p-5 border border-slate-200/70 animate-pulse space-y-3 hidden sm:block">
+          <div class="w-16 h-16 rounded-2xl bg-emerald-100 mx-auto"></div>
+          <div class="h-4 bg-slate-200 rounded w-3/4 mx-auto"></div>
+          <div class="h-3 bg-slate-100 rounded w-1/2 mx-auto"></div>
+        </div>
+        <div class="bg-white rounded-3xl p-5 border border-slate-200/70 animate-pulse space-y-3 hidden md:block">
+          <div class="w-16 h-16 rounded-2xl bg-emerald-100 mx-auto"></div>
+          <div class="h-4 bg-slate-200 rounded w-3/4 mx-auto"></div>
+          <div class="h-3 bg-slate-100 rounded w-1/2 mx-auto"></div>
+        </div>
+      </div>
+
+      <!-- Empty State -->
+      <div id="publicEmptyState" class="hidden bg-white rounded-3xl border border-dashed border-emerald-900/20 p-10 text-center space-y-3">
+        <div class="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center mx-auto text-2xl">
+          <i class="fa-solid fa-layer-group"></i>
+        </div>
+        <h3 class="font-display font-semibold text-lg text-slate-800">ยังไม่มีแอปพลิเคชันในหมวดหมู่นี้</h3>
+        <p class="text-sm text-slate-500 max-w-md mx-auto">
+          ผู้ดูแลระบบสามารถเข้าสู่ระบบ Admin Dashboard เพื่อเพิ่มแอปพลิเคชันของทั้ง 4 กลุ่มงานได้ทันที
+        </p>
+      </div>
+
+      <!-- Apps Grid -->
+      <div id="appsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4"></div>
+    </section>
+
+    <!-- ==================== VIEW 2: ADMIN DASHBOARD ==================== -->
+    <section id="adminView" class="hidden space-y-6 animate-fade-up">
+
+      <!-- Admin Top Bar -->
+      <div class="bg-gradient-to-r from-emerald-950 to-emerald-900 text-white rounded-3xl p-5 sm:p-6 shadow-lg border-b-4 border-yellow-400 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span class="inline-flex items-center gap-1.5 text-xs font-display bg-yellow-400/20 text-yellow-300 px-2.5 py-1 rounded-full border border-yellow-400/40">
+            <i class="fa-solid fa-circle-check text-[10px]"></i> ยืนยันสิทธิ์ฝั่ง Server API แล้ว
+          </span>
+          <h2 class="font-display font-bold text-xl sm:text-2xl mt-2">Admin Dashboard</h2>
+          <p class="text-emerald-200 text-sm">จัดการแอปพลิเคชัน 4 กลุ่มงาน สถิติการเข้าใช้งาน โลโก้โรงเรียน และความปลอดภัย</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="backToPublicBtn" type="button"
+            class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-medium transition-colors flex items-center gap-2">
+            <i class="fa-solid fa-house"></i> กลับหน้าแรก
+          </button>
+          <button id="adminLogoutBtn" type="button"
+            class="px-4 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-sm font-medium transition-colors flex items-center gap-2">
+            <i class="fa-solid fa-right-from-bracket"></i> ออกจากระบบ
+          </button>
+        </div>
+      </div>
+
+      <!-- Summary Stats (4 กลุ่มงาน + ยอดคลิกรวม) -->
+      <div id="adminStatsGrid" class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4"></div>
+
+      <!-- Admin Navigation Tabs -->
+      <div class="bg-white rounded-2xl p-1.5 border border-slate-200 shadow-sm flex gap-1 overflow-x-auto no-scrollbar">
+        <button data-admin-tab="apps" type="button"
+          class="admin-tab-btn flex-1 min-w-[135px] py-2.5 px-4 rounded-xl text-sm font-display font-medium transition-all flex items-center justify-center gap-2 bg-emerald-900 text-yellow-300 shadow-sm">
+          <i class="fa-solid fa-table-cells-large"></i> จัดการแอป
+        </button>
+        <button data-admin-tab="analytics" type="button"
+          class="admin-tab-btn flex-1 min-w-[145px] py-2.5 px-4 rounded-xl text-sm font-display font-medium transition-all flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100">
+          <i class="fa-solid fa-chart-column"></i> สถิติการใช้งาน
+        </button>
+        <button data-admin-tab="settings" type="button"
+          class="admin-tab-btn flex-1 min-w-[150px] py-2.5 px-4 rounded-xl text-sm font-display font-medium transition-all flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100">
+          <i class="fa-solid fa-sliders"></i> โรงเรียนและโลโก้
+        </button>
+        <button data-admin-tab="security" type="button"
+          class="admin-tab-btn flex-1 min-w-[145px] py-2.5 px-4 rounded-xl text-sm font-display font-medium transition-all flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100">
+          <i class="fa-solid fa-lock"></i> ความปลอดภัย
+        </button>
+      </div>
+
+      <!-- TAB 1: MANAGE APPS -->
+      <div id="adminTabApps" class="space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
+            <div class="relative flex-1">
+              <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+              <input id="adminAppSearch" type="search" placeholder="ค้นหาแอปในระบบ..."
+                class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-700 outline-none text-sm" />
+            </div>
+            <select id="adminDeptFilter"
+              class="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-700 outline-none text-sm font-display">
+              <option value="all">ทุกกลุ่มงาน</option>
+              <option value="academic">กลุ่มบริหารงานวิชาการ</option>
+              <option value="budget">กลุ่มบริหารงานงบประมาณ</option>
+              <option value="personnel">กลุ่มบริหารงานบุคคล</option>
+              <option value="general">กลุ่มบริหารงานทั่วไป</option>
+            </select>
+          </div>
+          <button id="addAppBtn" type="button"
+            class="px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-yellow-300 text-sm font-display font-medium shadow-sm flex items-center justify-center gap-2 shrink-0 transition-colors">
+            <i class="fa-solid fa-plus"></i> เพิ่มแอปพลิเคชันใหม่
+          </button>
+        </div>
+
+        <div id="adminAppsList" class="space-y-3"></div>
+      </div>
+
+      <!-- TAB 2: CLICK ANALYTICS (สถิติการคลิกใช้งานแอปแต่ละตัว) -->
+      <div id="adminTabAnalytics" class="hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- สัดส่วนการคลิกแยกตาม 4 กลุ่มงาน -->
+          <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+            <div>
+              <h3 class="font-display font-bold text-lg text-emerald-950">สถิติแยกตาม 4 กลุ่มงาน</h3>
+              <p class="text-xs text-slate-500 mt-0.5">สัดส่วนยอดคลิกเข้าใช้งานแอปของแต่ละกลุ่มงาน</p>
+            </div>
+            <div id="deptAnalyticsBars" class="space-y-4"></div>
+          </div>
+
+          <!-- อันดับแอปพลิเคชันยอดนิยม -->
+          <div class="lg:col-span-2 bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="font-display font-bold text-lg text-emerald-950">สถิติการคลิกใช้งานรายแอป (Top Apps)</h3>
+                <p class="text-xs text-slate-500 mt-0.5">ข้อมูลยอดคลิกจริงจากฐานข้อมูล Google Sheets</p>
+              </div>
+              <button id="resetAllClicksBtn" type="button"
+                class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-display font-medium inline-flex items-center justify-center gap-1.5 transition-colors">
+                <i class="fa-solid fa-rotate-left"></i> รีเซ็ตสถิติทั้งหมด
+              </button>
+            </div>
+            <div id="appAnalyticsRanking" class="space-y-3"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: SCHOOL SETTINGS & LOGO -->
+      <div id="adminTabSettings" class="hidden bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-6">
+        <form id="settingsForm" class="space-y-5 max-w-2xl">
+          <div>
+            <h3 class="font-display font-bold text-lg text-emerald-950">ตั้งค่าข้อมูลโรงเรียนและโลโก้</h3>
+            <p class="text-sm text-slate-500">อัปโหลดโลโก้โรงเรียนลง Google Drive และแก้ไขข้อความหน้าแรก</p>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-900/15 flex flex-col sm:flex-row items-center gap-4">
+            <div id="settingsLogoPreview" class="w-20 h-20 rounded-2xl bg-gradient-to-br from-yellow-300 to-amber-500 text-emerald-950 flex items-center justify-center overflow-hidden shadow-md shrink-0">
+              <i class="fa-solid fa-school text-3xl"></i>
+            </div>
+            <div class="flex-1 text-center sm:text-left space-y-2">
+              <p class="font-display font-medium text-sm text-emerald-950">โลโก้โรงเรียน (PNG, JPG, WEBP ไม่เกิน 2MB)</p>
+              <div class="flex flex-wrap justify-center sm:justify-start gap-2">
+                <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-white border border-emerald-900/20 hover:bg-emerald-50 text-emerald-900 text-xs font-display font-medium inline-flex items-center gap-1.5 transition-colors">
+                  <i class="fa-solid fa-cloud-arrow-up text-emerald-700"></i> เลือกรูปโลโก้ใหม่
+                  <input id="settingsLogoInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden" />
+                </label>
+                <button id="removeLogoBtn" type="button"
+                  class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-display font-medium inline-flex items-center gap-1.5 transition-colors">
+                  <i class="fa-solid fa-trash-can"></i> ลบโลโก้
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <div>
+              <label for="settingSchoolName" class="block text-sm font-display font-medium text-slate-700 mb-1.5">ชื่อโรงเรียน / ชื่อระบบหลัก *</label>
+              <input id="settingSchoolName" type="text" required maxlength="120"
+                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10 outline-none text-sm" />
+            </div>
+
+            <div>
+              <label for="settingSchoolSubtitle" class="block text-sm font-display font-medium text-slate-700 mb-1.5">คำอธิบายสั้นใต้ชื่อโรงเรียน</label>
+              <input id="settingSchoolSubtitle" type="text" maxlength="200"
+                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10 outline-none text-sm" />
+            </div>
+
+            <div>
+              <label for="settingAnnouncement" class="block text-sm font-display font-medium text-slate-700 mb-1.5">ข้อความประกาศหน้าแรก (เว้นว่างเพื่อซ่อนแถบประกาศ)</label>
+              <textarea id="settingAnnouncement" rows="3" maxlength="300"
+                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10 outline-none text-sm"></textarea>
+            </div>
+          </div>
+
+          <div class="pt-2">
+            <button id="saveSettingsBtn" type="submit"
+              class="w-full sm:w-auto px-6 py-3 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-yellow-300 text-sm font-display font-medium shadow-sm transition-colors inline-flex items-center justify-center gap-2">
+              <i class="fa-solid fa-floppy-disk"></i> บันทึกการตั้งค่า
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- TAB 4: SECURITY & AUDIT LOGS -->
+      <div id="adminTabSecurity" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-6">
+          <h3 class="font-display font-bold text-lg text-emerald-950">เปลี่ยนรหัสผ่านผู้ดูแลระบบ</h3>
+          <p class="text-sm text-slate-500 mt-0.5 mb-5">รหัสผ่านเข้ารหัสแบบ Salted SHA-256 เก็บใน Script Properties ฝั่ง Server</p>
+
+          <form id="changePasswordForm" class="space-y-4">
+            <div>
+              <label for="currentPasswordInput" class="block text-sm font-display font-medium text-slate-700 mb-1.5">รหัสผ่านปัจจุบัน *</label>
+              <input id="currentPasswordInput" type="password" required autocomplete="current-password"
+                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10 outline-none text-sm" />
+            </div>
+            <div>
+              <label for="newPasswordInput" class="block text-sm font-display font-medium text-slate-700 mb-1.5">รหัสผ่านใหม่ (อย่างน้อย 8 ตัวอักษร) *</label>
+              <input id="newPasswordInput" type="password" required minlength="8" autocomplete="new-password"
+                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10 outline-none text-sm" />
+            </div>
+            <div>
+              <label for="confirmPasswordInput" class="block text-sm font-display font-medium text-slate-700 mb-1.5">ยืนยันรหัสผ่านใหม่ *</label>
+              <input id="confirmPasswordInput" type="password" required minlength="8" autocomplete="new-password"
+                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10 outline-none text-sm" />
+            </div>
+            <button id="changePasswordBtn" type="submit"
+              class="w-full px-5 py-3 rounded-xl bg-emerald-900 hover:bg-emerald-950 text-yellow-300 text-sm font-display font-medium transition-colors inline-flex items-center justify-center gap-2">
+              <i class="fa-solid fa-key"></i> อัปเดตรหัสผ่านใหม่
+            </button>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col">
+          <h3 class="font-display font-bold text-lg text-emerald-950">ประวัติการจัดการระบบล่าสุด</h3>
+          <p class="text-sm text-slate-500 mt-0.5 mb-4">บันทึกกิจกรรมผู้ดูแล 25 รายการล่าสุด (ไม่เก็บข้อมูลส่วนบุคคล)</p>
+          <div id="auditLogsList" class="space-y-2.5 overflow-y-auto max-h-[360px] pr-1"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MOBILE BOTTOM NAVIGATION BAR ==================== -->
+  <nav id="mobileBottomNav" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-emerald-950/95 backdrop-blur-md border-t-2 border-yellow-400 px-2 py-2 shadow-[0_-4px_20px_rgba(0,0,0,0.15)]">
+    <div class="grid grid-cols-5 gap-1 text-center">
+      <button data-mobile-dept="all" type="button" class="mobile-nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-yellow-300">
+        <i class="fa-solid fa-house text-base"></i>
+        <span class="text-[10px] font-display mt-0.5">ทั้งหมด</span>
+      </button>
+      <button data-mobile-dept="academic" type="button" class="mobile-nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-emerald-200/80">
+        <i class="fa-solid fa-book-open text-base"></i>
+        <span class="text-[10px] font-display mt-0.5">วิชาการ</span>
+      </button>
+      <button data-mobile-dept="budget" type="button" class="mobile-nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-emerald-200/80">
+        <i class="fa-solid fa-coins text-base"></i>
+        <span class="text-[10px] font-display mt-0.5">งบประมาณ</span>
+      </button>
+      <button data-mobile-dept="personnel" type="button" class="mobile-nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-emerald-200/80">
+        <i class="fa-solid fa-users text-base"></i>
+        <span class="text-[10px] font-display mt-0.5">บุคคล</span>
+      </button>
+      <button data-mobile-dept="general" type="button" class="mobile-nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-emerald-200/80">
+        <i class="fa-solid fa-building-columns text-base"></i>
+        <span class="text-[10px] font-display mt-0.5">ทั่วไป</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== MODAL 1: ADMIN LOGIN ==================== -->
+  <div id="loginModal" class="hidden fixed inset-0 z-50 bg-emerald-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl w-full max-w-md p-6 sm:p-7 shadow-2xl animate-fade-up relative border-t-4 border-yellow-400">
+      <button id="closeLoginModalBtn" type="button" class="absolute top-4 right-4 w-9 h-9 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700 flex items-center justify-center">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+
+      <div class="text-center mb-6">
+        <div class="w-14 h-14 rounded-2xl bg-emerald-900 text-yellow-300 flex items-center justify-center mx-auto text-2xl mb-3 shadow-md">
+          <i class="fa-solid fa-shield-halved"></i>
+        </div>
+        <h3 class="font-display font-bold text-xl text-emerald-950">เข้าสู่ระบบผู้ดูแล</h3>
+        <p class="text-sm text-slate-500 mt-1">สำหรับจัดการแอปพลิเคชัน 4 กลุ่มงานและดูสถิติการใช้งาน</p>
+      </div>
+
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label for="loginUsername" class="block text-sm font-display font-medium text-slate-700 mb-1.5">ชื่อผู้ใช้ (Username)</label>
+          <input id="loginUsername" type="text" required autocomplete="username" placeholder="เช่น admin"
+            class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10 outline-none text-sm" />
+        </div>
+
+        <div>
+          <label for="loginPassword" class="block text-sm font-display font-medium text-slate-700 mb-1.5">รหัสผ่าน (Password)</label>
+          <div class="relative">
+            <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="กรอกรหัสผ่าน"
+              class="w-full pl-4 pr-11 py-3 rounded-xl border border-slate-300 focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10 outline-none text-sm" />
+            <button id="toggleLoginPassBtn" type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 w-8 h-8 flex items-center justify-center">
+              <i class="fa-regular fa-eye"></i>
+            </button>
+          </div>
+        </div>
+
+        <button id="loginSubmitBtn" type="submit"
+          class="w-full py-3 rounded-xl bg-emerald-900 hover:bg-emerald-950 text-yellow-300 font-display font-semibold text-sm shadow-md transition-colors flex items-center justify-center gap-2">
+          <i class="fa-solid fa-right-to-bracket"></i> เข้าสู่ระบบ
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: ADD / EDIT APP ==================== -->
+  <div id="appFormModal" class="hidden fixed inset-0 z-50 bg-emerald-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl w-full max-w-lg p-6 shadow-2xl animate-fade-up my-auto relative max-h-[92vh] overflow-y-auto border-t-4 border-yellow-400">
+      <button id="closeAppModalBtn" type="button" class="absolute top-4 right-4 w-9 h-9 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700 flex items-center justify-center">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+
+      <h3 id="appModalTitle" class="font-display font-bold text-xl text-emerald-950 mb-4">เพิ่มแอปพลิเคชันใหม่</h3>
+
+      <form id="appForm" class="space-y-4">
+        <input id="appIdInput" type="hidden" />
+
+        <div class="p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-900/15 flex items-center gap-4">
+          <div id="appIconPreview" class="w-16 h-16 rounded-2xl bg-emerald-900 text-yellow-300 flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
+            <i class="fa-solid fa-cube text-2xl"></i>
+          </div>
+          <div class="flex-1 min-w-0 space-y-1.5">
+            <p class="text-xs font-display font-medium text-emerald-950">ไอคอนแอปพลิเคชัน (ไม่บังคับ, ไม่เกิน 2MB)</p>
+            <div class="flex flex-wrap gap-2">
+              <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-white border border-emerald-900/20 hover:bg-emerald-50 text-xs font-display text-emerald-900 inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-upload text-emerald-700"></i> เลือกรูปไอคอน
+                <input id="appIconInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden" />
+              </label>
+              <button id="removeAppIconBtn" type="button" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs font-display text-rose-600 inline-flex items-center gap-1">
+                <i class="fa-solid fa-trash-can"></i> ลบรูป
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div class="sm:col-span-2">
+            <label for="appNameInput" class="block text-sm font-display font-medium text-slate-700 mb-1">ชื่อแอปพลิเคชัน *</label>
+            <input id="appNameInput" type="text" required maxlength="100" placeholder="เช่น ระบบ ปพ.5 ออนไลน์"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10 outline-none text-sm" />
+          </div>
+
+          <div class="sm:col-span-2">
+            <label for="appUrlInput" class="block text-sm font-display font-medium text-slate-700 mb-1">ลิงก์ปลายทาง (URL) *</label>
+            <input id="appUrlInput" type="url" required placeholder="https://example.com"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10 outline-none text-sm" />
+          </div>
+
+          <div>
+            <label for="appDeptInput" class="block text-sm font-display font-medium text-slate-700 mb-1">กลุ่มงาน *</label>
+            <select id="appDeptInput" required
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-700 outline-none text-sm bg-white font-display">
+              <option value="academic">กลุ่มบริหารงานวิชาการ</option>
+              <option value="budget">กลุ่มบริหารงานงบประมาณ</option>
+              <option value="personnel">กลุ่มบริหารงานบุคคล</option>
+              <option value="general">กลุ่มบริหารงานทั่วไป</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="appBadgeInput" class="block text-sm font-display font-medium text-slate-700 mb-1">ป้ายกำกับ (Badge)</label>
+            <input id="appBadgeInput" type="text" maxlength="25" placeholder="เช่น ใหม่, สำคัญ"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-700 outline-none text-sm" />
+          </div>
+
+          <div class="sm:col-span-2">
+            <label for="appDescInput" class="block text-sm font-display font-medium text-slate-700 mb-1">คำอธิบายสั้น ๆ</label>
+            <textarea id="appDescInput" rows="2" maxlength="250" placeholder="อธิบายหน้าที่ของแอปพลิเคชันสั้น ๆ"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-700 outline-none text-sm"></textarea>
+          </div>
+
+          <div>
+            <label for="appSortInput" class="block text-sm font-display font-medium text-slate-700 mb-1">ลำดับการแสดงผล</label>
+            <input id="appSortInput" type="number" min="0" max="9999" value="10"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-700 outline-none text-sm" />
+          </div>
+
+          <div class="flex items-end pb-2">
+            <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+              <input id="appActiveInput" type="checkbox" checked class="w-5 h-5 rounded text-emerald-700 focus:ring-emerald-700" />
+              <span class="text-sm font-display font-medium text-slate-700">เปิดแสดงผลหน้าแรก</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button id="cancelAppModalBtn" type="button"
+            class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-display font-medium transition-colors">
+            ยกเลิก
+          </button>
+          <button id="saveAppSubmitBtn" type="submit"
+            class="px-5 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-yellow-300 text-sm font-display font-medium shadow-sm transition-colors inline-flex items-center gap-2">
+            <i class="fa-solid fa-floppy-disk"></i> บันทึกข้อมูล
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: CUSTOM CONFIRM DIALOG ==================== -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-emerald-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl animate-fade-up text-center space-y-4">
+      <div class="w-14 h-14 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto text-2xl">
+        <i class="fa-solid fa-circle-exclamation"></i>
+      </div>
+      <div>
+        <h3 id="confirmTitle" class="font-display font-bold text-lg text-slate-900">ยืนยันการทำรายการ</h3>
+        <p id="confirmMessage" class="text-sm text-slate-500 mt-1"></p>
+      </div>
+      <div class="flex gap-2.5 pt-2">
+        <button id="confirmCancelBtn" type="button"
+          class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-display font-medium">
+          ยกเลิก
+        </button>
+        <button id="confirmOkBtn" type="button"
+          class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-display font-medium">
+          ยืนยัน
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION CONTAINER ==================== -->
+  <div id="toastContainer" class="fixed top-20 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="hidden md:block py-6 text-center text-xs text-emerald-900/60 border-t border-emerald-900/10 bg-white">
+    <p>School App Hub &bull; ศูนย์รวมแอปพลิเคชัน 4 กลุ่มงานของโรงเรียน &bull; GitHub Pages + Google Apps Script API</p>
+  </footer>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // ตั้งค่า URL ของ Google Apps Script Web App API ที่นี่ (ลงท้ายด้วย /exec)
+      // =========================================================================
+      const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzCitceDN3nC_XDyXwImGjDime4XkhE2dazIWF-n95xsNqwh3PjmZ49-rE1ku-zxGWPyA/exec';
+
+      // ข้อมูลเมตา 4 กลุ่มงานหลัก (กลมกลืนกับธีมสีเขียวเข้ม–เหลืองทอง)
+// ... existing code ... -->
