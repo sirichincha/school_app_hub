@@ -66,7 +66,7 @@
 
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col selection:bg-yellow-200 selection:text-emerald-950">
 
-  <!-- ==================== API CONFIG WARNING (แสดงเมื่อยังไม่ได้ใส่ลิงก์ GAS Web App URL) ==================== -->
+  <!-- ==================== API CONFIG WARNING ==================== -->
   <div id="apiConfigBanner" class="hidden bg-amber-100 border-b-2 border-amber-400 px-4 py-3 text-sm text-amber-950">
     <div class="max-w-6xl mx-auto flex items-start sm:items-center gap-3">
       <i class="fa-solid fa-plug-circle-exclamation text-amber-700 mt-0.5 sm:mt-0 text-base"></i>
@@ -77,7 +77,7 @@
     </div>
   </div>
 
-  <!-- ==================== TOP HEADER (ธีมสีประจำโรงเรียน: เขียวเข้ม & ขอบเหลืองทอง) ==================== -->
+  <!-- ==================== TOP HEADER (ธีมสีประจำโรงเรียน: เขียวเข้ม & เหลืองทอง) ==================== -->
   <header class="sticky top-0 z-30 bg-emerald-950/95 backdrop-blur-md border-b-4 border-yellow-400 shadow-lg">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-3">
       <!-- School Logo & Title -->
@@ -142,7 +142,7 @@
             </button>
           </div>
 
-          <!-- Sort Selector (เรียงตามลำดับแนะนำ / ยอดนิยมสูงสุด) -->
+          <!-- Sort Selector -->
           <div class="flex items-center gap-2 shrink-0">
             <select id="publicSortSelect" aria-label="เรียงลำดับแอปพลิเคชัน"
               class="w-full sm:w-auto px-3.5 py-3 rounded-xl bg-emerald-50/60 border border-emerald-900/15 focus:bg-white focus:border-emerald-700 outline-none text-sm font-display text-emerald-950 font-medium">
@@ -195,6 +195,7 @@
       <div id="appsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4"></div>
     </section>
 
+    <!-- ==================== วางส่วนที่ 2 ต่อจากบรรทัดนี้ ==================== -->
     <!-- ==================== VIEW 2: ADMIN DASHBOARD ==================== -->
     <section id="adminView" class="hidden space-y-6 animate-fade-up">
 
@@ -584,15 +585,1263 @@
     <p>School App Hub &bull; ศูนย์รวมแอปพลิเคชัน 4 กลุ่มงานของโรงเรียน &bull; GitHub Pages + Google Apps Script API</p>
   </footer>
 
+  <!-- ==================== วางส่วนที่ 3 ต่อจากบรรทัดนี้ ==================== -->
   <!-- ==================== APPLICATION SCRIPT ==================== -->
   <script>
     (function () {
       'use strict';
 
       // =========================================================================
-      // ตั้งค่า URL ของ Google Apps Script Web App API ที่นี่ (ลงท้ายด้วย /exec)
+      // ตั้งค่า URL ของ Google Apps Script Web App API (ลงท้ายด้วย /exec)
       // =========================================================================
       const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzCitceDN3nC_XDyXwImGjDime4XkhE2dazIWF-n95xsNqwh3PjmZ49-rE1ku-zxGWPyA/exec';
 
-      // ข้อมูลเมตา 4 กลุ่มงานหลัก (กลมกลืนกับธีมสีเขียวเข้ม–เหลืองทอง)
-// ... existing code ... -->
+      // ข้อมูลเมตา 4 กลุ่มงานหลัก (ธีมสีประจำโรงเรียน เขียวเข้ม–เหลืองทอง)
+      const DEPARTMENTS = {
+        all: {
+          key: 'all',
+          label: 'ทุกกลุ่มงาน',
+          shortLabel: 'ทั้งหมด',
+          icon: 'fa-layer-group',
+          badgeClass: 'bg-emerald-900 text-yellow-300',
+          barColor: 'bg-emerald-800',
+          cardAccent: 'from-emerald-900 to-emerald-700'
+        },
+        academic: {
+          key: 'academic',
+          label: 'กลุ่มบริหารงานวิชาการ',
+          shortLabel: 'วิชาการ',
+          icon: 'fa-book-open',
+          badgeClass: 'bg-emerald-100 text-emerald-900',
+          barColor: 'bg-emerald-700',
+          cardAccent: 'from-emerald-800 to-emerald-600'
+        },
+        budget: {
+          key: 'budget',
+          label: 'กลุ่มบริหารงานงบประมาณ',
+          shortLabel: 'งบประมาณ',
+          icon: 'fa-coins',
+          badgeClass: 'bg-amber-100 text-amber-900',
+          barColor: 'bg-amber-500',
+          cardAccent: 'from-amber-600 to-yellow-500'
+        },
+        personnel: {
+          key: 'personnel',
+          label: 'กลุ่มบริหารงานบุคคล',
+          shortLabel: 'บุคคล',
+          icon: 'fa-users',
+          badgeClass: 'bg-teal-100 text-teal-900',
+          barColor: 'bg-teal-600',
+          cardAccent: 'from-teal-800 to-teal-600'
+        },
+        general: {
+          key: 'general',
+          label: 'กลุ่มบริหารงานทั่วไป',
+          shortLabel: 'ทั่วไป',
+          icon: 'fa-building-columns',
+          badgeClass: 'bg-lime-100 text-lime-900',
+          barColor: 'bg-lime-600',
+          cardAccent: 'from-green-800 to-lime-600'
+        }
+      };
+
+      const TOKEN_STORAGE_KEY = 'school_app_hub_admin_token';
+      const MAX_IMAGE_SIZE = 2 * 1024 * 1024; // 2 MB
+      const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+
+      // สถานะหลักของเว็บแอปพลิเคชัน
+      const state = {
+        view: 'public', // 'public' | 'admin'
+        adminTab: 'apps', // 'apps' | 'analytics' | 'settings' | 'security'
+        token: sessionStorage.getItem(TOKEN_STORAGE_KEY) || '',
+        publicSettings: {
+          school_name: 'ศูนย์รวมแอปพลิเคชันโรงเรียน',
+          school_subtitle: 'ระบบบริการสารสนเทศ 4 กลุ่มงาน',
+          logo_url: '',
+          announcement: ''
+        },
+        publicApps: [],
+        selectedDept: 'all',
+        publicSearch: '',
+        publicSort: 'default',
+        adminApps: [],
+        adminAnalytics: { total_clicks: 0, dept_clicks: { academic: 0, budget: 0, personnel: 0, general: 0 } },
+        adminSettings: {},
+        adminLogs: [],
+        adminSearch: '',
+        adminDeptFilter: 'all',
+        pendingAppIcon: null,
+        removeAppIcon: false,
+        pendingLogo: null,
+        removeLogo: false,
+        confirmCallback: null
+      };
+
+      // =========================================================================
+      // HELPER FUNCTIONS (DOM, XSS Escape, API Client, Toast, Confirm)
+      // =========================================================================
+      const $ = (id) => document.getElementById(id);
+
+      function isApiConfigured() {
+        return GAS_API_URL && GAS_API_URL.startsWith('https://script.google.com/') && !GAS_API_URL.includes('YOUR_GOOGLE_APPS_SCRIPT');
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function safeExternalUrl(url) {
+        const cleaned = String(url || '').trim();
+        return /^https?:\/\//i.test(cleaned) ? cleaned : '#';
+      }
+
+      function formatNumber(num) {
+        return Number(num || 0).toLocaleString('th-TH');
+      }
+
+      function formatThaiDateTime(isoStr) {
+        if (!isoStr) return '-';
+        try {
+          const d = new Date(isoStr);
+          if (isNaN(d.getTime())) return isoStr;
+          return d.toLocaleString('th-TH', {
+            year: '2-digit',
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+          });
+        } catch (e) {
+          return isoStr;
+        }
+      }
+
+      /**
+       * ส่งคำขอไปยัง Google Apps Script Web App API
+       * ใช้ Content-Type: text/plain;charset=utf-8 เพื่อเลี่ยง CORS Preflight
+       */
+      async function apiRequest(action, payload = {}, options = {}) {
+        if (!isApiConfigured()) {
+          $('apiConfigBanner').classList.remove('hidden');
+          throw new Error('ยังไม่ได้ตั้งค่า GAS_API_URL ในไฟล์ index.html');
+        }
+
+        const body = JSON.stringify({
+          action: action,
+          token: state.token || '',
+          payload: payload || {}
+        });
+
+        const res = await fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: body,
+          redirect: 'follow',
+          keepalive: Boolean(options.keepalive)
+        });
+
+        if (!res.ok) {
+          throw new Error('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ API ได้ (HTTP ' + res.status + ')');
+        }
+
+        const data = await res.json();
+        if (data && data.unauthorized) {
+          handleSessionExpired();
+          throw new Error(data.error || 'เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่อีกครั้ง');
+        }
+        return data;
+      }
+
+      function showToast(message, type = 'info') {
+        const container = $('toastContainer');
+        const styles = {
+          success: 'bg-emerald-900 text-yellow-200 border-yellow-400',
+          error: 'bg-rose-700 text-white border-rose-300',
+          info: 'bg-slate-800 text-white border-slate-500'
+        };
+        const icons = {
+          success: 'fa-circle-check text-yellow-300',
+          error: 'fa-circle-exclamation text-rose-200',
+          info: 'fa-circle-info text-sky-300'
+        };
+
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-xl border-l-4 text-sm font-display animate-fade-up ${styles[type] || styles.info}`;
+
+        const iconEl = document.createElement('i');
+        iconEl.className = `fa-solid ${icons[type] || icons.info} shrink-0`;
+
+        const textEl = document.createElement('span');
+        textEl.className = 'flex-1 leading-snug';
+        textEl.textContent = String(message || '');
+
+        toast.appendChild(iconEl);
+        toast.appendChild(textEl);
+        container.appendChild(toast);
+
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(-6px)';
+          toast.style.transition = 'all 0.25s ease';
+          setTimeout(() => toast.remove(), 260);
+        }, 3500);
+      }
+
+      function showConfirm(title, message, onConfirm) {
+        $('confirmTitle').textContent = title;
+        $('confirmMessage').textContent = message;
+        state.confirmCallback = onConfirm;
+        $('confirmModal').classList.remove('hidden');
+      }
+
+      function closeConfirm() {
+        $('confirmModal').classList.add('hidden');
+        state.confirmCallback = null;
+      }
+
+      function setButtonLoading(btn, isLoading, loadingText) {
+        if (!btn) return;
+        if (isLoading) {
+          btn.dataset.originalHtml = btn.innerHTML;
+          btn.disabled = true;
+          btn.classList.add('opacity-70', 'cursor-not-allowed');
+          btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>${escapeHtml(loadingText || 'กำลังดำเนินการ...')}</span>`;
+        } else {
+          btn.disabled = false;
+          btn.classList.remove('opacity-70', 'cursor-not-allowed');
+          if (btn.dataset.originalHtml) {
+            btn.innerHTML = btn.dataset.originalHtml;
+          }
+        }
+      }
+
+      function readImageFile(file) {
+        return new Promise((resolve, reject) => {
+          if (!file) return reject(new Error('ไม่พบไฟล์รูปภาพ'));
+          if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+            return reject(new Error('รองรับเฉพาะไฟล์ PNG, JPG, WEBP หรือ GIF เท่านั้น'));
+          }
+          if (file.size > MAX_IMAGE_SIZE) {
+            return reject(new Error('ขนาดไฟล์รูปภาพต้องไม่เกิน 2 MB'));
+          }
+          const reader = new FileReader();
+          reader.onload = () => {
+            const dataUrl = String(reader.result || '');
+            const base64 = dataUrl.split(',')[1] || '';
+            resolve({ base64, mimeType: file.type, dataUrl });
+          };
+          reader.onerror = () => reject(new Error('ไม่สามารถอ่านไฟล์รูปภาพได้'));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function renderLogoIntoContainer(container, logoUrl, iconSizeClass = 'text-xl') {
+        container.innerHTML = '';
+        if (logoUrl && /^https?:\/\/|^data:image\//i.test(logoUrl)) {
+          const img = document.createElement('img');
+          img.src = logoUrl;
+          img.alt = 'โลโก้โรงเรียน';
+          img.className = 'w-full h-full object-cover';
+          img.onerror = () => {
+            container.innerHTML = `<i class="fa-solid fa-school ${iconSizeClass}"></i>`;
+          };
+          container.appendChild(img);
+        } else {
+          container.innerHTML = `<i class="fa-solid fa-school ${iconSizeClass}"></i>`;
+        }
+      }
+
+      // =========================================================================
+      // PUBLIC VIEW: โหลดข้อมูลและแสดงผลหน้าแรก
+      // =========================================================================
+      async function loadPublicData(showFeedback = false) {
+        const loadingEl = $('publicLoading');
+        const gridEl = $('appsGrid');
+        const emptyEl = $('publicEmptyState');
+
+        if (!isApiConfigured()) {
+          $('apiConfigBanner').classList.remove('hidden');
+          loadingEl.classList.add('hidden');
+          emptyEl.classList.remove('hidden');
+          return;
+        }
+
+        loadingEl.classList.remove('hidden');
+        gridEl.innerHTML = '';
+        emptyEl.classList.add('hidden');
+
+        try {
+          const res = await apiRequest('getPublicData');
+          if (!res || !res.success) {
+            throw new Error((res && res.error) || 'ไม่สามารถโหลดข้อมูลได้');
+          }
+
+          state.publicSettings = res.settings || state.publicSettings;
+          state.publicApps = Array.isArray(res.apps) ? res.apps : [];
+
+          renderHeaderSettings(state.publicSettings);
+          renderDepartmentFilterBar();
+          renderPublicApps();
+
+          if (showFeedback) {
+            showToast('อัปเดตข้อมูลล่าสุดแล้ว', 'success');
+          }
+        } catch (err) {
+          showToast(err.message || 'โหลดข้อมูลไม่สำเร็จ', 'error');
+          emptyEl.classList.remove('hidden');
+        } finally {
+          loadingEl.classList.add('hidden');
+        }
+      }
+
+      function renderHeaderSettings(settings) {
+        const name = settings.school_name || 'ศูนย์รวมแอปพลิเคชันโรงเรียน';
+        const subtitle = settings.school_subtitle || 'ระบบบริการสารสนเทศ 4 กลุ่มงาน';
+        const announcement = (settings.announcement || '').trim();
+
+        $('headerSchoolName').textContent = name;
+        $('headerSchoolSubtitle').textContent = subtitle;
+        document.title = name + ' | School App Hub';
+        renderLogoIntoContainer($('headerLogoWrap'), settings.logo_url, 'text-xl');
+
+        if (announcement) {
+          $('announcementText').textContent = announcement;
+          $('announcementBox').classList.remove('hidden');
+        } else {
+          $('announcementBox').classList.add('hidden');
+        }
+      }
+
+      function renderDepartmentFilterBar() {
+        const bar = $('departmentFilterBar');
+        bar.innerHTML = '';
+
+        const counts = { all: state.publicApps.length, academic: 0, budget: 0, personnel: 0, general: 0 };
+        state.publicApps.forEach((a) => {
+          if (counts[a.department] !== undefined) counts[a.department]++;
+        });
+
+        Object.values(DEPARTMENTS).forEach((dept) => {
+          const isSelected = state.selectedDept === dept.key;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = isSelected
+            ? 'shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-display font-semibold bg-emerald-900 text-yellow-300 shadow-sm flex items-center gap-2 transition-all'
+            : 'shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-display font-medium bg-emerald-50/70 hover:bg-emerald-100 text-emerald-950 flex items-center gap-2 transition-all';
+
+          btn.innerHTML = `
+            <i class="fa-solid ${dept.icon}"></i>
+            <span>${escapeHtml(dept.shortLabel)}</span>
+            <span class="px-1.5 py-0.5 rounded-md text-[11px] ${isSelected ? 'bg-yellow-400/20 text-yellow-200' : 'bg-white text-emerald-800'}">${counts[dept.key] || 0}</span>
+          `;
+          btn.addEventListener('click', () => selectDepartment(dept.key));
+          bar.appendChild(btn);
+        });
+
+        updateMobileBottomNavState();
+      }
+
+      function updateMobileBottomNavState() {
+        document.querySelectorAll('.mobile-nav-btn').forEach((btn) => {
+          const dept = btn.getAttribute('data-mobile-dept');
+          if (dept === state.selectedDept) {
+            btn.classList.remove('text-emerald-200/80');
+            btn.classList.add('text-yellow-300', 'bg-emerald-900/80');
+          } else {
+            btn.classList.add('text-emerald-200/80');
+            btn.classList.remove('text-yellow-300', 'bg-emerald-900/80');
+          }
+        });
+      }
+
+      function selectDepartment(deptKey) {
+        state.selectedDept = deptKey;
+        if (state.view !== 'public') {
+          switchView('public');
+        }
+        renderDepartmentFilterBar();
+        renderPublicApps();
+      }
+
+      function renderPublicApps() {
+        const grid = $('appsGrid');
+        const emptyEl = $('publicEmptyState');
+        grid.innerHTML = '';
+
+        const q = state.publicSearch.trim().toLowerCase();
+        let list = state.publicApps.filter((app) => {
+          const matchDept = state.selectedDept === 'all' || app.department === state.selectedDept;
+          const matchQuery = !q ||
+            String(app.name || '').toLowerCase().includes(q) ||
+            String(app.description || '').toLowerCase().includes(q) ||
+            String(app.badge || '').toLowerCase().includes(q);
+          return matchDept && matchQuery;
+        });
+
+        if (state.publicSort === 'popular') {
+          list = list.slice().sort((a, b) => (Number(b.click_count) || 0) - (Number(a.click_count) || 0));
+        } else {
+          list = list.slice().sort((a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0));
+        }
+
+        if (list.length === 0) {
+          emptyEl.classList.remove('hidden');
+          return;
+        }
+        emptyEl.classList.add('hidden');
+
+        list.forEach((app) => {
+          const dept = DEPARTMENTS[app.department] || DEPARTMENTS.general;
+          const card = document.createElement('a');
+          card.href = safeExternalUrl(app.url);
+          card.target = '_blank';
+          card.rel = 'noopener noreferrer';
+          card.className = 'group relative bg-white rounded-3xl p-4 sm:p-5 border border-emerald-900/10 shadow-sm hover:shadow-lg hover:border-yellow-400 hover:-translate-y-1 transition-all duration-200 flex flex-col items-center text-center animate-fade-up';
+
+          // ป้าย Badge มุมขวาบน (ถ้ามี)
+          if (app.badge) {
+            const badgeEl = document.createElement('span');
+            badgeEl.className = 'absolute top-3 right-3 px-2 py-0.5 rounded-full text-[10px] font-display font-semibold bg-yellow-400 text-emerald-950 shadow-sm';
+            badgeEl.textContent = app.badge;
+            card.appendChild(badgeEl);
+          }
+
+          // ไอคอนแอป
+          const iconWrap = document.createElement('div');
+          iconWrap.className = `w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br ${dept.cardAccent} text-yellow-300 flex items-center justify-center shadow-md overflow-hidden mb-3 group-hover:scale-105 transition-transform`;
+          if (app.icon_url && /^https?:\/\//i.test(app.icon_url)) {
+            const img = document.createElement('img');
+            img.src = app.icon_url;
+            img.alt = app.name;
+            img.loading = 'lazy';
+            img.className = 'w-full h-full object-cover bg-white';
+            img.onerror = () => {
+              iconWrap.innerHTML = `<i class="fa-solid ${dept.icon} text-2xl sm:text-3xl"></i>`;
+            };
+            iconWrap.appendChild(img);
+          } else {
+            iconWrap.innerHTML = `<i class="fa-solid ${dept.icon} text-2xl sm:text-3xl"></i>`;
+          }
+          card.appendChild(iconWrap);
+
+          // ชื่อแอป
+          const titleEl = document.createElement('h3');
+          titleEl.className = 'font-display font-semibold text-sm sm:text-base text-emerald-950 line-clamp-2 leading-snug';
+          titleEl.textContent = app.name;
+          card.appendChild(titleEl);
+
+          // คำอธิบายสั้น
+          if (app.description) {
+            const descEl = document.createElement('p');
+            descEl.className = 'text-xs text-slate-500 line-clamp-2 mt-1 leading-relaxed';
+            descEl.textContent = app.description;
+            card.appendChild(descEl);
+          }
+
+          // แถบกลุ่มงานและยอดคลิกด้านล่าง
+          const footerEl = document.createElement('div');
+          footerEl.className = 'mt-auto pt-3 w-full flex items-center justify-between gap-1.5 text-[11px] border-t border-slate-100 mt-3';
+
+          const deptPill = document.createElement('span');
+          deptPill.className = `px-2 py-0.5 rounded-lg font-display font-medium truncate ${dept.badgeClass}`;
+          deptPill.textContent = dept.shortLabel;
+
+          const clickBadge = document.createElement('span');
+          clickBadge.className = 'text-slate-400 font-display inline-flex items-center gap-1 shrink-0';
+          clickBadge.title = 'จำนวนครั้งที่เข้าใช้งาน';
+          clickBadge.innerHTML = `<i class="fa-solid fa-arrow-pointer text-[10px] text-emerald-700/70"></i> <span data-click-count-id="${escapeHtml(app.app_id)}">${formatNumber(app.click_count)}</span>`;
+
+          footerEl.appendChild(deptPill);
+          footerEl.appendChild(clickBadge);
+          card.appendChild(footerEl);
+
+          // นับสถิติการคลิกใช้งานจริงเมื่อครูเปิดแอป
+          card.addEventListener('click', () => handleAppClickTrack(app));
+
+          grid.appendChild(card);
+        });
+      }
+
+      function handleAppClickTrack(app) {
+        // อัปเดตตัวเลขบนหน้าจอทันที (Optimistic UI) แล้วส่งบันทึกจริงลง Google Sheets
+        app.click_count = (Number(app.click_count) || 0) + 1;
+        const countSpan = document.querySelector(`[data-click-count-id="${CSS.escape(app.app_id)}"]`);
+        if (countSpan) {
+          countSpan.textContent = formatNumber(app.click_count);
+        }
+
+        apiRequest('trackClick', { app_id: app.app_id }, { keepalive: true }).catch(() => {
+          /* ปล่อยผ่านเงียบ ๆ เพื่อไม่ขัดจังหวะการเปิดแอปของครู */
+        });
+      }
+
+      // =========================================================================
+      // VIEW & AUTHENTICATION MANAGEMENT
+      // =========================================================================
+      function switchView(targetView) {
+        state.view = targetView;
+        if (targetView === 'admin') {
+          $('publicView').classList.add('hidden');
+          $('adminView').classList.remove('hidden');
+          $('mobileBottomNav').classList.add('hidden');
+          $('openAdminBtnText').textContent = 'แดชบอร์ด';
+        } else {
+          $('adminView').classList.add('hidden');
+          $('publicView').classList.remove('hidden');
+          $('mobileBottomNav').classList.remove('hidden');
+          $('openAdminBtnText').textContent = state.token ? 'แดชบอร์ด' : 'ผู้ดูแลระบบ';
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function switchAdminTab(tabName) {
+        state.adminTab = tabName;
+        const tabMap = {
+          apps: 'adminTabApps',
+          analytics: 'adminTabAnalytics',
+          settings: 'adminTabSettings',
+          security: 'adminTabSecurity'
+        };
+
+        Object.keys(tabMap).forEach((key) => {
+          const panel = $(tabMap[key]);
+          if (key === tabName) {
+            panel.classList.remove('hidden');
+          } else {
+            panel.classList.add('hidden');
+          }
+        });
+
+        document.querySelectorAll('.admin-tab-btn').forEach((btn) => {
+          const isCurrent = btn.getAttribute('data-admin-tab') === tabName;
+          if (isCurrent) {
+            btn.className = 'admin-tab-btn flex-1 min-w-[135px] py-2.5 px-4 rounded-xl text-sm font-display font-medium transition-all flex items-center justify-center gap-2 bg-emerald-900 text-yellow-300 shadow-sm';
+          } else {
+            btn.className = 'admin-tab-btn flex-1 min-w-[135px] py-2.5 px-4 rounded-xl text-sm font-display font-medium transition-all flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100';
+          }
+        });
+      }
+
+      function handleSessionExpired() {
+        state.token = '';
+        sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+        switchView('public');
+        $('loginModal').classList.remove('hidden');
+      }
+
+      async function handleOpenAdmin() {
+        if (!isApiConfigured()) {
+          showToast('กรุณาตั้งค่า GAS_API_URL ในไฟล์ index.html ก่อนใช้งาน', 'error');
+          return;
+        }
+        if (state.token) {
+          switchView('admin');
+          await loadAdminDashboard();
+        } else {
+          $('loginForm').reset();
+          $('loginModal').classList.remove('hidden');
+          setTimeout(() => $('loginUsername').focus(), 80);
+        }
+      }
+
+      async function handleLoginSubmit(e) {
+        e.preventDefault();
+        const btn = $('loginSubmitBtn');
+        const username = $('loginUsername').value.trim();
+        const password = $('loginPassword').value;
+
+        setButtonLoading(btn, true, 'กำลังตรวจสอบสิทธิ์...');
+        try {
+          const res = await apiRequest('loginAdmin', { username, password });
+          if (!res || !res.success || !res.token) {
+            throw new Error((res && res.error) || 'เข้าสู่ระบบไม่สำเร็จ');
+          }
+
+          state.token = res.token;
+          sessionStorage.setItem(TOKEN_STORAGE_KEY, res.token);
+          $('loginModal').classList.add('hidden');
+          showToast('เข้าสู่ระบบผู้ดูแลเรียบร้อยแล้ว', 'success');
+          switchView('admin');
+          switchAdminTab('apps');
+          await loadAdminDashboard();
+        } catch (err) {
+          showToast(err.message || 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง', 'error');
+        } finally {
+          setButtonLoading(btn, false);
+        }
+      }
+
+      async function handleLogout() {
+        try {
+          if (state.token) {
+            await apiRequest('logoutAdmin');
+          }
+        } catch (e) { /* ignore */ }
+        state.token = '';
+        sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+        switchView('public');
+        showToast('ออกจากระบบผู้ดูแลเรียบร้อยแล้ว', 'info');
+        await loadPublicData();
+      }
+
+      // =========================================================================
+      // ADMIN DASHBOARD: โหลดและแสดงผลข้อมูลทั้ง 4 แท็บ
+      // =========================================================================
+      async function loadAdminDashboard() {
+        try {
+          const res = await apiRequest('adminGetDashboardData');
+          if (!res || !res.success) {
+            throw new Error((res && res.error) || 'ไม่สามารถโหลดข้อมูลแดชบอร์ดได้');
+          }
+
+          state.adminApps = Array.isArray(res.apps) ? res.apps : [];
+          state.adminAnalytics = res.analytics || { total_clicks: 0, dept_clicks: {} };
+          state.adminSettings = res.settings || {};
+          state.adminLogs = Array.isArray(res.logs) ? res.logs : [];
+
+          renderAdminStats();
+          renderAdminAppsList();
+          renderAdminAnalytics();
+          populateSettingsForm();
+          renderAuditLogs();
+        } catch (err) {
+          showToast(err.message || 'โหลดข้อมูล Admin ไม่สำเร็จ', 'error');
+        }
+      }
+
+      function renderAdminStats() {
+        const grid = $('adminStatsGrid');
+        const counts = { academic: 0, budget: 0, personnel: 0, general: 0 };
+        state.adminApps.forEach((a) => {
+          if (counts[a.department] !== undefined) counts[a.department]++;
+        });
+
+        const totalClicks = Number(state.adminAnalytics.total_clicks || 0);
+        const cards = [
+          {
+            label: 'ยอดคลิกรวมทั้งหมด',
+            value: formatNumber(totalClicks),
+            sub: `จาก ${state.adminApps.length} แอปในระบบ`,
+            icon: 'fa-chart-line',
+            style: 'bg-gradient-to-br from-emerald-900 to-emerald-800 text-white border-yellow-400',
+            iconWrap: 'bg-yellow-400 text-emerald-950'
+          },
+          {
+            label: 'งานวิชาการ',
+            value: counts.academic,
+            sub: `${formatNumber((state.adminAnalytics.dept_clicks || {}).academic || 0)} คลิก`,
+            icon: 'fa-book-open',
+            style: 'bg-white text-slate-800 border-slate-200',
+            iconWrap: 'bg-emerald-100 text-emerald-800'
+          },
+          {
+            label: 'งานงบประมาณ',
+            value: counts.budget,
+            sub: `${formatNumber((state.adminAnalytics.dept_clicks || {}).budget || 0)} คลิก`,
+            icon: 'fa-coins',
+            style: 'bg-white text-slate-800 border-slate-200',
+            iconWrap: 'bg-amber-100 text-amber-800'
+          },
+          {
+            label: 'งานบุคคล',
+            value: counts.personnel,
+            sub: `${formatNumber((state.adminAnalytics.dept_clicks || {}).personnel || 0)} คลิก`,
+            icon: 'fa-users',
+            style: 'bg-white text-slate-800 border-slate-200',
+            iconWrap: 'bg-teal-100 text-teal-800'
+          },
+          {
+            label: 'งานทั่วไป',
+            value: counts.general,
+            sub: `${formatNumber((state.adminAnalytics.dept_clicks || {}).general || 0)} คลิก`,
+            icon: 'fa-building-columns',
+            style: 'bg-white text-slate-800 border-slate-200',
+            iconWrap: 'bg-lime-100 text-lime-800'
+          }
+        ];
+
+        grid.innerHTML = cards.map((c) => `
+          <div class="rounded-2xl p-4 border shadow-sm flex items-center gap-3 ${c.style}">
+            <div class="w-11 h-11 rounded-xl ${c.iconWrap} flex items-center justify-center shrink-0 text-lg">
+              <i class="fa-solid ${c.icon}"></i>
+            </div>
+            <div class="min-w-0">
+              <p class="text-xs opacity-75 font-display truncate">${escapeHtml(c.label)}</p>
+              <p class="text-xl font-display font-bold leading-tight">${escapeHtml(String(c.value))}</p>
+              <p class="text-[11px] opacity-70 truncate">${escapeHtml(c.sub)}</p>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function renderAdminAppsList() {
+        const listEl = $('adminAppsList');
+        listEl.innerHTML = '';
+
+        const q = state.adminSearch.trim().toLowerCase();
+        const deptFilter = state.adminDeptFilter;
+
+        const filtered = state.adminApps.filter((app) => {
+          const matchDept = deptFilter === 'all' || app.department === deptFilter;
+          const matchQ = !q ||
+            String(app.name || '').toLowerCase().includes(q) ||
+            String(app.description || '').toLowerCase().includes(q) ||
+            String(app.url || '').toLowerCase().includes(q);
+          return matchDept && matchQ;
+        });
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = `
+            <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-slate-500 text-sm">
+              ไม่พบรายการแอปพลิเคชันที่ตรงกับเงื่อนไข กดปุ่ม <strong>"เพิ่มแอปพลิเคชันใหม่"</strong> เพื่อเริ่มต้น
+            </div>
+          `;
+          return;
+        }
+
+        filtered.forEach((app) => {
+          const dept = DEPARTMENTS[app.department] || DEPARTMENTS.general;
+          const row = document.createElement('div');
+          row.className = 'bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4';
+
+          const left = document.createElement('div');
+          left.className = 'flex items-start sm:items-center gap-3.5 min-w-0 flex-1';
+
+          const iconBox = document.createElement('div');
+          iconBox.className = `w-14 h-14 rounded-2xl bg-gradient-to-br ${dept.cardAccent} text-yellow-300 flex items-center justify-center shrink-0 overflow-hidden shadow-sm`;
+          if (app.icon_url && /^https?:\/\//i.test(app.icon_url)) {
+            const img = document.createElement('img');
+            img.src = app.icon_url;
+            img.alt = app.name;
+            img.className = 'w-full h-full object-cover bg-white';
+            img.onerror = () => { iconBox.innerHTML = `<i class="fa-solid ${dept.icon} text-xl"></i>`; };
+            iconBox.appendChild(img);
+          } else {
+            iconBox.innerHTML = `<i class="fa-solid ${dept.icon} text-xl"></i>`;
+          }
+
+          const info = document.createElement('div');
+          info.className = 'min-w-0 flex-1 space-y-1';
+          info.innerHTML = `
+            <div class="flex flex-wrap items-center gap-2">
+              <h4 class="font-display font-semibold text-slate-900 truncate">${escapeHtml(app.name)}</h4>
+              <span class="px-2 py-0.5 rounded-lg text-[11px] font-display font-medium ${dept.badgeClass}">${escapeHtml(dept.shortLabel)}</span>
+              ${app.badge ? `<span class="px-2 py-0.5 rounded-lg text-[11px] font-display font-semibold bg-yellow-300 text-emerald-950">${escapeHtml(app.badge)}</span>` : ''}
+              <span class="px-2 py-0.5 rounded-lg text-[11px] font-display ${app.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}">
+                ${app.is_active ? 'แสดงหน้าแรก' : 'ซ่อนอยู่'}
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 truncate">${escapeHtml(app.description || app.url)}</p>
+            <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-400 font-display">
+              <span><i class="fa-solid fa-arrow-down-1-9 mr-1"></i>ลำดับ: ${escapeHtml(String(app.sort_order))}</span>
+              <span><i class="fa-solid fa-arrow-pointer mr-1 text-emerald-700"></i>คลิก: <strong class="text-emerald-900">${formatNumber(app.click_count)}</strong></span>
+            </div>
+          `;
+
+          left.appendChild(iconBox);
+          left.appendChild(info);
+
+          const actions = document.createElement('div');
+          actions.className = 'flex items-center gap-2 shrink-0 self-end sm:self-center';
+
+          // ปุ่มเปิด/ซ่อน
+          const toggleBtn = document.createElement('button');
+          toggleBtn.type = 'button';
+          toggleBtn.title = app.is_active ? 'ซ่อนจากหน้าแรก' : 'เปิดแสดงหน้าแรก';
+          toggleBtn.className = app.is_active
+            ? 'px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-display font-medium inline-flex items-center gap-1.5 transition-colors'
+            : 'px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-display font-medium inline-flex items-center gap-1.5 transition-colors';
+          toggleBtn.innerHTML = `<i class="fa-solid ${app.is_active ? 'fa-eye' : 'fa-eye-slash'}"></i> <span class="hidden md:inline">${app.is_active ? 'แสดงอยู่' : 'ซ่อนอยู่'}</span>`;
+          toggleBtn.addEventListener('click', () => handleToggleAppStatus(app, toggleBtn));
+
+          // ปุ่มแก้ไข
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-display font-medium inline-flex items-center gap-1.5 transition-colors';
+          editBtn.innerHTML = '<i class="fa-solid fa-pen-to-square"></i> แก้ไข';
+          editBtn.addEventListener('click', () => openAppModal(app));
+
+          // ปุ่มลบ
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-display font-medium inline-flex items-center gap-1.5 transition-colors';
+          delBtn.innerHTML = '<i class="fa-solid fa-trash-can"></i> ลบ';
+          delBtn.addEventListener('click', () => {
+            showConfirm(
+              'ยืนยันการลบแอปพลิเคชัน',
+              `ต้องการลบ "${app.name}" ออกจากระบบอย่างถาวรหรือไม่?`,
+              () => handleDeleteApp(app.app_id)
+            );
+          });
+
+          actions.appendChild(toggleBtn);
+          actions.appendChild(editBtn);
+          actions.appendChild(delBtn);
+
+          row.appendChild(left);
+          row.appendChild(actions);
+          listEl.appendChild(row);
+        });
+      }
+
+      // =========================================================================
+      // ADMIN TAB 2: CLICK ANALYTICS (สถิติการคลิกใช้งานจริง)
+      // =========================================================================
+      function renderAdminAnalytics() {
+        const deptBarsEl = $('deptAnalyticsBars');
+        const rankingEl = $('appAnalyticsRanking');
+        const totalClicks = Number(state.adminAnalytics.total_clicks || 0);
+        const deptClicks = state.adminAnalytics.dept_clicks || {};
+
+        // 1. สัดส่วน 4 กลุ่มงาน
+        const deptKeys = ['academic', 'budget', 'personnel', 'general'];
+        deptBarsEl.innerHTML = deptKeys.map((key) => {
+          const dept = DEPARTMENTS[key];
+          const count = Number(deptClicks[key] || 0);
+          const pct = totalClicks > 0 ? Math.round((count / totalClicks) * 100) : 0;
+          return `
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs font-display">
+                <span class="font-medium text-slate-700 flex items-center gap-1.5">
+                  <i class="fa-solid ${dept.icon} text-emerald-800"></i> ${escapeHtml(dept.label)}
+                </span>
+                <span class="font-semibold text-emerald-950">${formatNumber(count)} คลิก (${pct}%)</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full ${dept.barColor} rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // 2. อันดับแอปยอดนิยม
+        rankingEl.innerHTML = '';
+        const sorted = state.adminApps.slice().sort((a, b) => (Number(b.click_count) || 0) - (Number(a.click_count) || 0));
+
+        if (sorted.length === 0) {
+          rankingEl.innerHTML = '<p class="text-sm text-slate-400 text-center py-6">ยังไม่มีข้อมูลแอปพลิเคชัน</p>';
+          return;
+        }
+
+        const maxClicks = Math.max(1, Number(sorted[0].click_count) || 0);
+
+        sorted.forEach((app, idx) => {
+          const dept = DEPARTMENTS[app.department] || DEPARTMENTS.general;
+          const clicks = Number(app.click_count) || 0;
+          const widthPct = clicks > 0 ? Math.max(4, Math.round((clicks / maxClicks) * 100)) : 0;
+
+          const item = document.createElement('div');
+          item.className = 'p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2';
+
+          const topRow = document.createElement('div');
+          topRow.className = 'flex items-center justify-between gap-3';
+          topRow.innerHTML = `
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-7 h-7 rounded-lg font-display font-bold text-xs flex items-center justify-center shrink-0 ${idx === 0 ? 'bg-yellow-400 text-emerald-950' : 'bg-emerald-900/10 text-emerald-900'}">
+                #${idx + 1}
+              </span>
+              <div class="min-w-0">
+                <p class="font-display font-semibold text-sm text-slate-900 truncate">${escapeHtml(app.name)}</p>
+                <span class="text-[11px] font-display text-slate-500">${escapeHtml(dept.shortLabel)}</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="font-display font-bold text-sm text-emerald-900">${formatNumber(clicks)} คลิก</span>
+            </div>
+          `;
+
+          const resetBtn = document.createElement('button');
+          resetBtn.type = 'button';
+          resetBtn.title = 'รีเซ็ตสถิติของแอปนี้';
+          resetBtn.className = 'w-8 h-8 rounded-lg bg-white border border-slate-200 hover:bg-rose-50 hover:text-rose-600 text-slate-400 flex items-center justify-center transition-colors';
+          resetBtn.innerHTML = '<i class="fa-solid fa-rotate-left text-xs"></i>';
+          resetBtn.addEventListener('click', () => {
+            showConfirm(
+              'รีเซ็ตสถิติรายแอป',
+              `ต้องการรีเซ็ตจำนวนคลิกของ "${app.name}" เป็น 0 หรือไม่?`,
+              () => handleResetClicks(app.app_id)
+            );
+          });
+          topRow.lastElementChild.appendChild(resetBtn);
+
+          const barWrap = document.createElement('div');
+          barWrap.className = 'w-full h-2 bg-slate-200/70 rounded-full overflow-hidden';
+          barWrap.innerHTML = `<div class="h-full bg-gradient-to-r from-emerald-800 to-yellow-400 rounded-full transition-all duration-500" style="width: ${widthPct}%"></div>`;
+
+          item.appendChild(topRow);
+          item.appendChild(barWrap);
+          rankingEl.appendChild(item);
+        });
+      }
+
+      async function handleResetClicks(targetId) {
+        try {
+          const res = await apiRequest('adminResetClicks', { app_id: targetId });
+          if (!res || !res.success) throw new Error((res && res.error) || 'รีเซ็ตสถิติไม่สำเร็จ');
+          showToast(res.message || 'รีเซ็ตสถิติเรียบร้อยแล้ว', 'success');
+          await loadAdminDashboard();
+          await loadPublicData();
+        } catch (err) {
+          showToast(err.message || 'เกิดข้อผิดพลาดในการรีเซ็ตสถิติ', 'error');
+        }
+      }
+
+      // =========================================================================
+      // ADMIN CRUD: ADD / EDIT / TOGGLE / DELETE APP
+      // =========================================================================
+      function openAppModal(app = null) {
+        state.pendingAppIcon = null;
+        state.removeAppIcon = false;
+        $('appForm').reset();
+
+        if (app) {
+          $('appModalTitle').textContent = 'แก้ไขแอปพลิเคชัน';
+          $('appIdInput').value = app.app_id || '';
+          $('appNameInput').value = app.name || '';
+          $('appUrlInput').value = app.url || '';
+          $('appDeptInput').value = app.department || 'academic';
+          $('appBadgeInput').value = app.badge || '';
+          $('appDescInput').value = app.description || '';
+          $('appSortInput').value = app.sort_order ?? 10;
+          $('appActiveInput').checked = app.is_active !== false;
+          renderAppIconPreview(app.icon_url);
+        } else {
+          $('appModalTitle').textContent = 'เพิ่มแอปพลิเคชันใหม่';
+          $('appIdInput').value = '';
+          $('appSortInput').value = 10;
+          $('appActiveInput').checked = true;
+          renderAppIconPreview('');
+        }
+
+        $('appFormModal').classList.remove('hidden');
+      }
+
+      function closeAppModal() {
+        $('appFormModal').classList.add('hidden');
+        state.pendingAppIcon = null;
+        state.removeAppIcon = false;
+      }
+
+      function renderAppIconPreview(url) {
+        const preview = $('appIconPreview');
+        preview.innerHTML = '';
+        if (url && /^https?:\/\/|^data:image\//i.test(url)) {
+          const img = document.createElement('img');
+          img.src = url;
+          img.alt = 'ไอคอนแอป';
+          img.className = 'w-full h-full object-cover bg-white';
+          img.onerror = () => { preview.innerHTML = '<i class="fa-solid fa-cube text-2xl"></i>'; };
+          preview.appendChild(img);
+        } else {
+          preview.innerHTML = '<i class="fa-solid fa-cube text-2xl"></i>';
+        }
+      }
+
+      async function handleSaveAppSubmit(e) {
+        e.preventDefault();
+        const btn = $('saveAppSubmitBtn');
+
+        const payload = {
+          app_id: $('appIdInput').value.trim(),
+          name: $('appNameInput').value.trim(),
+          url: $('appUrlInput').value.trim(),
+          department: $('appDeptInput').value,
+          badge: $('appBadgeInput').value.trim(),
+          description: $('appDescInput').value.trim(),
+          sort_order: parseInt($('appSortInput').value, 10) || 10,
+          is_active: $('appActiveInput').checked,
+          remove_icon: state.removeAppIcon,
+          icon_upload: state.pendingAppIcon ? {
+            base64: state.pendingAppIcon.base64,
+            mimeType: state.pendingAppIcon.mimeType
+          } : null
+        };
+
+        setButtonLoading(btn, true, 'กำลังบันทึก...');
+        try {
+          const res = await apiRequest('adminSaveApp', payload);
+          if (!res || !res.success) throw new Error((res && res.error) || 'บันทึกแอปไม่สำเร็จ');
+          closeAppModal();
+          showToast(res.message || 'บันทึกข้อมูลแอปพลิเคชันเรียบร้อยแล้ว', 'success');
+          await loadAdminDashboard();
+          await loadPublicData();
+        } catch (err) {
+          showToast(err.message || 'ไม่สามารถบันทึกแอปได้', 'error');
+        } finally {
+          setButtonLoading(btn, false);
+        }
+      }
+
+      async function handleToggleAppStatus(app, btn) {
+        setButtonLoading(btn, true, '...');
+        try {
+          const res = await apiRequest('adminToggleAppStatus', {
+            app_id: app.app_id,
+            is_active: !app.is_active
+          });
+          if (!res || !res.success) throw new Error((res && res.error) || 'อัปเดตสถานะไม่สำเร็จ');
+          showToast(res.is_active ? 'เปิดแสดงผลหน้าแรกแล้ว' : 'ซ่อนแอปจากหน้าแรกแล้ว', 'success');
+          await loadAdminDashboard();
+          await loadPublicData();
+        } catch (err) {
+          showToast(err.message || 'เปลี่ยนสถานะไม่สำเร็จ', 'error');
+          setButtonLoading(btn, false);
+        }
+      }
+
+      async function handleDeleteApp(appId) {
+        try {
+          const res = await apiRequest('adminDeleteApp', { app_id: appId });
+          if (!res || !res.success) throw new Error((res && res.error) || 'ลบแอปไม่สำเร็จ');
+          showToast(res.message || 'ลบแอปพลิเคชันเรียบร้อยแล้ว', 'success');
+          await loadAdminDashboard();
+          await loadPublicData();
+        } catch (err) {
+          showToast(err.message || 'ไม่สามารถลบแอปได้', 'error');
+        }
+      }
+
+      // =========================================================================
+      // ADMIN TAB 3 & 4: SETTINGS, LOGO, PASSWORD & AUDIT LOGS
+      // =========================================================================
+      function populateSettingsForm() {
+        state.pendingLogo = null;
+        state.removeLogo = false;
+        $('settingSchoolName').value = state.adminSettings.school_name || '';
+        $('settingSchoolSubtitle').value = state.adminSettings.school_subtitle || '';
+        $('settingAnnouncement').value = state.adminSettings.announcement || '';
+        renderLogoIntoContainer($('settingsLogoPreview'), state.adminSettings.logo_url, 'text-3xl');
+      }
+
+      async function handleSaveSettings(e) {
+        e.preventDefault();
+        const btn = $('saveSettingsBtn');
+
+        const payload = {
+          school_name: $('settingSchoolName').value.trim(),
+          school_subtitle: $('settingSchoolSubtitle').value.trim(),
+          announcement: $('settingAnnouncement').value.trim(),
+          remove_logo: state.removeLogo,
+          logo_upload: state.pendingLogo ? {
+            base64: state.pendingLogo.base64,
+            mimeType: state.pendingLogo.mimeType
+          } : null
+        };
+
+        setButtonLoading(btn, true, 'กำลังบันทึกการตั้งค่า...');
+        try {
+          const res = await apiRequest('adminUpdateSettings', payload);
+          if (!res || !res.success) throw new Error((res && res.error) || 'บันทึกการตั้งค่าไม่สำเร็จ');
+          showToast(res.message || 'บันทึกการตั้งค่าเรียบร้อยแล้ว', 'success');
+          await loadAdminDashboard();
+          await loadPublicData();
+        } catch (err) {
+          showToast(err.message || 'ไม่สามารถบันทึกการตั้งค่าได้', 'error');
+        } finally {
+          setButtonLoading(btn, false);
+        }
+      }
+
+      async function handleChangePassword(e) {
+        e.preventDefault();
+        const currentPassword = $('currentPasswordInput').value;
+        const newPassword = $('newPasswordInput').value;
+        const confirmPassword = $('confirmPasswordInput').value;
+
+        if (newPassword !== confirmPassword) {
+          showToast('รหัสผ่านใหม่และการยืนยันรหัสผ่านไม่ตรงกัน', 'error');
+          return;
+        }
+
+        const btn = $('changePasswordBtn');
+        setButtonLoading(btn, true, 'กำลังอัปเดตรหัสผ่าน...');
+        try {
+          const res = await apiRequest('adminChangePassword', { currentPassword, newPassword });
+          if (!res || !res.success) throw new Error((res && res.error) || 'เปลี่ยนรหัสผ่านไม่สำเร็จ');
+          $('changePasswordForm').reset();
+          showToast(res.message || 'เปลี่ยนรหัสผ่านเรียบร้อยแล้ว', 'success');
+          await loadAdminDashboard();
+        } catch (err) {
+          showToast(err.message || 'ไม่สามารถเปลี่ยนรหัสผ่านได้', 'error');
+        } finally {
+          setButtonLoading(btn, false);
+        }
+      }
+
+      function renderAuditLogs() {
+        const listEl = $('auditLogsList');
+        if (!state.adminLogs.length) {
+          listEl.innerHTML = '<p class="text-sm text-slate-400 text-center py-6">ยังไม่มีบันทึกกิจกรรม</p>';
+          return;
+        }
+
+        listEl.innerHTML = state.adminLogs.map((log) => {
+          const isOk = String(log.status).toUpperCase() === 'SUCCESS';
+          return `
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between gap-3 text-xs">
+              <div class="min-w-0">
+                <span class="font-display font-semibold text-emerald-950">${escapeHtml(log.action)}</span>
+                <p class="text-slate-600 truncate mt-0.5">${escapeHtml(log.target)}</p>
+                <p class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(formatThaiDateTime(log.timestamp))}</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-md font-display font-medium shrink-0 ${isOk ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">
+                ${escapeHtml(log.status)}
+              </span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // =========================================================================
+      // BIND EVENTS & INITIALIZE APP
+      // =========================================================================
+      function bindEvents() {
+        // Header
+        $('brandHomeBtn').addEventListener('click', () => {
+          switchView('public');
+          selectDepartment('all');
+        });
+        $('refreshDataBtn').addEventListener('click', () => {
+          if (state.view === 'admin') {
+            loadAdminDashboard().then(() => showToast('รีเฟรชข้อมูลแดชบอร์ดแล้ว', 'success'));
+          } else {
+            loadPublicData(true);
+          }
+        });
+        $('openAdminBtn').addEventListener('click', handleOpenAdmin);
+
+        // Public search & sort
+        $('publicSearchInput').addEventListener('input', (e) => {
+          state.publicSearch = e.target.value;
+          $('clearSearchBtn').classList.toggle('hidden', !state.publicSearch);
+          renderPublicApps();
+        });
+        $('clearSearchBtn').addEventListener('click', () => {
+          state.publicSearch = '';
+          $('publicSearchInput').value = '';
+          $('clearSearchBtn').classList.add('hidden');
+          renderPublicApps();
+        });
+        $('publicSortSelect').addEventListener('change', (e) => {
+          state.publicSort = e.target.value;
+          renderPublicApps();
+        });
+
+        // Mobile bottom nav
+        document.querySelectorAll('.mobile-nav-btn').forEach((btn) => {
+          btn.addEventListener('click', () => selectDepartment(btn.getAttribute('data-mobile-dept')));
+        });
+
+        // Admin navigation
+        $('backToPublicBtn').addEventListener('click', () => switchView('public'));
+        $('adminLogoutBtn').addEventListener('click', handleLogout);
+        document.querySelectorAll('.admin-tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => switchAdminTab(btn.getAttribute('data-admin-tab')));
+        });
+
+        // Admin Apps filter & add
+        $('adminAppSearch').addEventListener('input', (e) => {
+          state.adminSearch = e.target.value;
+          renderAdminAppsList();
+        });
+        $('adminDeptFilter').addEventListener('change', (e) => {
+          state.adminDeptFilter = e.target.value;
+          renderAdminAppsList();
+        });
+        $('addAppBtn').addEventListener('click', () => openAppModal(null));
+
+        // Analytics reset all
+        $('resetAllClicksBtn').addEventListener('click', () => {
+          showConfirm(
+            'รีเซ็ตสถิติทั้งหมด',
+            'ต้องการรีเซ็ตยอดคลิกของแอปพลิเคชันทุกตัวในระบบกลับเป็น 0 หรือไม่?',
+            () => handleResetClicks('ALL')
+          );
+        });
+
+        // Login Modal
+        $('closeLoginModalBtn').addEventListener('click', () => $('loginModal').classList.add('hidden'));
+        $('toggleLoginPassBtn').addEventListener('click', () => {
+          const input = $('loginPassword');
+          const icon = $('toggleLoginPassBtn').querySelector('i');
+          const isPass = input.type === 'password';
+          input.type = isPass ? 'text' : 'password';
+          icon.className = isPass ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye';
+        });
+        $('loginForm').addEventListener('submit', handleLoginSubmit);
+
+        // App Form Modal & Icon Upload
+        $('closeAppModalBtn').addEventListener('click', closeAppModal);
+        $('cancelAppModalBtn').addEventListener('click', closeAppModal);
+        $('appForm').addEventListener('submit', handleSaveAppSubmit);
+        $('appIconInput').addEventListener('change', async (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          try {
+            const img = await readImageFile(file);
+            state.pendingAppIcon = img;
+            state.removeAppIcon = false;
+            renderAppIconPreview(img.dataUrl);
+          } catch (err) {
+            showToast(err.message, 'error');
+          } finally {
+            e.target.value = '';
+          }
+        });
+        $('removeAppIconBtn').addEventListener('click', () => {
+          state.pendingAppIcon = null;
+          state.removeAppIcon = true;
+          renderAppIconPreview('');
+        });
+
+        // Settings Form & Logo Upload
+        $('settingsForm').addEventListener('submit', handleSaveSettings);
+        $('settingsLogoInput').addEventListener('change', async (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          try {
+            const img = await readImageFile(file);
+            state.pendingLogo = img;
+            state.removeLogo = false;
+            renderLogoIntoContainer($('settingsLogoPreview'), img.dataUrl, 'text-3xl');
+          } catch (err) {
+            showToast(err.message, 'error');
+          } finally {
+            e.target.value = '';
+          }
+        });
+        $('removeLogoBtn').addEventListener('click', () => {
+          state.pendingLogo = null;
+          state.removeLogo = true;
+          renderLogoIntoContainer($('settingsLogoPreview'), '', 'text-3xl');
+        });
+
+        // Security Form
+        $('changePasswordForm').addEventListener('submit', handleChangePassword);
+
+        // Confirm Modal
+        $('confirmCancelBtn').addEventListener('click', closeConfirm);
+        $('confirmOkBtn').addEventListener('click', async () => {
+          const cb = state.confirmCallback;
+          closeConfirm();
+          if (typeof cb === 'function') await cb();
+        });
+      }
+
+      // เริ่มต้นระบบเมื่อโหลดหน้าเว็บเสร็จ
+      window.addEventListener('DOMContentLoaded', () => {
+        bindEvents();
+        if (state.token) {
+          $('openAdminBtnText').textContent = 'แดชบอร์ด';
+        }
+        loadPublicData(false);
+      });
+    })();
+  </script>
+</body>
+</html>
