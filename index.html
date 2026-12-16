@@ -82,8 +82,8 @@
     <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-3">
       <!-- School Logo & Title -->
       <div id="brandHomeBtn" role="button" tabindex="0" class="flex items-center gap-3 min-w-0 cursor-pointer group">
-        <div id="headerLogoWrap" class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-yellow-300 to-amber-500 text-emerald-950 flex items-center justify-center shadow-md ring-2 ring-yellow-300/60 overflow-hidden shrink-0 group-hover:scale-105 transition-transform">
-          <i class="fa-solid fa-school text-xl"></i>
+        <div id="headerLogoWrap" class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-white text-emerald-950 flex items-center justify-center shadow-md ring-2 ring-yellow-300/80 overflow-hidden shrink-0 group-hover:scale-105 transition-transform">
+          <img src="https://lh3.googleusercontent.com/d/1cfeu0KKqLwlaI9FDBYwjiSq3ndvUP526" alt="ตราโรงเรียน" class="w-full h-full object-contain p-0.5" onerror="this.parentElement.innerHTML='<i class=\'fa-solid fa-school text-xl\'></i>'" />
         </div>
         <div class="min-w-0">
           <h1 id="headerSchoolName" class="font-display font-bold text-base sm:text-xl text-white truncate leading-tight">
@@ -308,8 +308,8 @@
           </div>
 
           <div class="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-900/15 flex flex-col sm:flex-row items-center gap-4">
-            <div id="settingsLogoPreview" class="w-20 h-20 rounded-2xl bg-gradient-to-br from-yellow-300 to-amber-500 text-emerald-950 flex items-center justify-center overflow-hidden shadow-md shrink-0">
-              <i class="fa-solid fa-school text-3xl"></i>
+            <div id="settingsLogoPreview" class="w-20 h-20 rounded-2xl bg-white text-emerald-950 flex items-center justify-center overflow-hidden shadow-md ring-2 ring-yellow-300/80 shrink-0">
+              <img src="https://lh3.googleusercontent.com/d/1cfeu0KKqLwlaI9FDBYwjiSq3ndvUP526" alt="ตราโรงเรียน" class="w-full h-full object-contain p-1" onerror="this.parentElement.innerHTML='<i class=\'fa-solid fa-school text-3xl\'></i>'" />
             </div>
             <div class="flex-1 text-center sm:text-left space-y-2">
               <p class="font-display font-medium text-sm text-emerald-950">โลโก้โรงเรียน (PNG, JPG, WEBP ไม่เกิน 2MB)</p>
@@ -595,6 +595,7 @@
       // ตั้งค่า URL ของ Google Apps Script Web App API (ลงท้ายด้วย /exec)
       // =========================================================================
       const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzCitceDN3nC_XDyXwImGjDime4XkhE2dazIWF-n95xsNqwh3PjmZ49-rE1ku-zxGWPyA/exec';
+      const DEFAULT_SCHOOL_LOGO_URL = 'https://lh3.googleusercontent.com/d/1cfeu0KKqLwlaI9FDBYwjiSq3ndvUP526';
 
       // ข้อมูลเมตา 4 กลุ่มงานหลัก (ธีมสีประจำโรงเรียน เขียวเข้ม–เหลืองทอง)
       const DEPARTMENTS = {
@@ -657,7 +658,7 @@
         publicSettings: {
           school_name: 'ศูนย์รวมแอปพลิเคชันโรงเรียน',
           school_subtitle: 'ระบบบริการสารสนเทศ 4 กลุ่มงาน',
-          logo_url: '',
+          logo_url: DEFAULT_SCHOOL_LOGO_URL,
           announcement: ''
         },
         publicApps: [],
@@ -845,8 +846,8 @@
         if (logoUrl && /^https?:\/\/|^data:image\//i.test(logoUrl)) {
           const img = document.createElement('img');
           img.src = logoUrl;
-          img.alt = 'โลโก้โรงเรียน';
-          img.className = 'w-full h-full object-cover';
+          img.alt = 'ตราโรงเรียน';
+          img.className = 'w-full h-full object-contain p-0.5 bg-white';
           img.onerror = () => {
             container.innerHTML = `<i class="fa-solid fa-school ${iconSizeClass}"></i>`;
           };
@@ -903,11 +904,12 @@
         const name = settings.school_name || 'ศูนย์รวมแอปพลิเคชันโรงเรียน';
         const subtitle = settings.school_subtitle || 'ระบบบริการสารสนเทศ 4 กลุ่มงาน';
         const announcement = (settings.announcement || '').trim();
+        const logoUrl = settings.logo_url || DEFAULT_SCHOOL_LOGO_URL;
 
         $('headerSchoolName').textContent = name;
         $('headerSchoolSubtitle').textContent = subtitle;
         document.title = name + ' | School App Hub';
-        renderLogoIntoContainer($('headerLogoWrap'), settings.logo_url, 'text-xl');
+        renderLogoIntoContainer($('headerLogoWrap'), logoUrl, 'text-xl');
 
         if (announcement) {
           $('announcementText').textContent = announcement;
@@ -1615,7 +1617,7 @@
         $('settingSchoolName').value = state.adminSettings.school_name || '';
         $('settingSchoolSubtitle').value = state.adminSettings.school_subtitle || '';
         $('settingAnnouncement').value = state.adminSettings.announcement || '';
-        renderLogoIntoContainer($('settingsLogoPreview'), state.adminSettings.logo_url, 'text-3xl');
+        renderLogoIntoContainer($('settingsLogoPreview'), state.adminSettings.logo_url || DEFAULT_SCHOOL_LOGO_URL, 'text-3xl');
       }
 
       async function handleSaveSettings(e) {
